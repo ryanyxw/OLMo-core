@@ -19,7 +19,8 @@ Environment (also copied into the Beaker job, where this file is imported again 
     PAIL_NODES          nodes (default 1). The global batch stays 64 sequences, so GPUs x nodes must divide 64 and each
                         rank takes 64 / (GPUs x nodes) sequences a step, at most 8 per microbatch
     PAIL_LR             peak learning rate (default 1.3e-3, the ladder's Cx8 value for this rung)
-    PAIL_EVAL_STEPS     in-loop eval interval in steps (default 5000, about 2.6B tokens)
+    PAIL_EVAL_STEPS     downstream eval interval in steps (default 19073, 10B tokens)
+    PAIL_LM_EVAL_STEPS  held-out perplexity interval in steps (default 4768, 2.5B tokens)
     PAIL_SAVE_TOKENS    tokens between permanent checkpoints (default 20e9)
 """
 
@@ -95,9 +96,11 @@ if (GLOBAL_BATCH_SIZE // SEQUENCE_LENGTH) % (GPUS * NODES):
     raise SystemExit(f"{GPUS} GPUs x {NODES} nodes does not divide the 64-sequence batch")
 RANK_MICROBATCH_SEQUENCES = min(RANK_MICROBATCH_SEQUENCES, GLOBAL_BATCH_SIZE // SEQUENCE_LENGTH // (GPUS * NODES))
 LEARNING_RATE = float(os.environ.get("PAIL_LR", "1.3e-3"))
-EVAL_STEPS = int(os.environ.get("PAIL_EVAL_STEPS", "5000"))
+# Measured on H100s: one downstream round takes about 17 minutes, one held-out perplexity round about 80 seconds.
+EVAL_STEPS = int(os.environ.get("PAIL_EVAL_STEPS", "19073"))  # downstream tasks, every 10B tokens
+LM_EVAL_STEPS = int(os.environ.get("PAIL_LM_EVAL_STEPS", "4768"))  # held-out perplexity, every 2.5B tokens
 SAVE_TOKENS = int(float(os.environ.get("PAIL_SAVE_TOKENS", "20e9")))
-PASS_ENV = ("PAIL_ATTN_BACKEND", "PAIL_TOKENS", "PAIL_GPUS", "PAIL_NODES", "PAIL_LR", "PAIL_EVAL_STEPS", "PAIL_SAVE_TOKENS", "PAIL_MICROBATCH")
+PASS_ENV = ("PAIL_ATTN_BACKEND", "PAIL_TOKENS", "PAIL_GPUS", "PAIL_NODES", "PAIL_LR", "PAIL_EVAL_STEPS", "PAIL_SAVE_TOKENS", "PAIL_MICROBATCH", "PAIL_LM_EVAL_STEPS")
 
 WORKSPACE = "ai2/flex2"
 CODE_REPO = "ryanyxw/OLMo-core"
@@ -318,7 +321,7 @@ def trainer_config(common: CommonComponents, cluster: str) -> TrainerConfig:
                     work_dir=common.work_dir,
                     sequence_length=common.max_sequence_length,
                 ),
-                eval_interval=EVAL_STEPS,
+                eval_interval=LM_EVAL_STEPS,
                 eval_on_finish=True,
             ),
         )

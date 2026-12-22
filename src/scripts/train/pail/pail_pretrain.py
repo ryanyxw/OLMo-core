@@ -84,7 +84,8 @@ from olmo_core.train.train_module import (  # noqa: E402
 MODEL_SIZE = "275m"
 SEQUENCE_LENGTH = 8192
 GLOBAL_BATCH_SIZE = 64 * SEQUENCE_LENGTH  # the ladder's fixed 275M batch (524,288 tokens)
-RANK_MICROBATCH_SEQUENCES = 8
+# The ladder uses 8 on B200s (180 GB); an H100 (80 GB) runs out of memory at 8.
+RANK_MICROBATCH_SEQUENCES = int(os.environ.get("PAIL_MICROBATCH", "2"))
 SEED = 928_543_231  # the ladder's loader seed
 
 TOKENS = int(float(os.environ.get("PAIL_TOKENS", "100e9")))
@@ -96,7 +97,7 @@ RANK_MICROBATCH_SEQUENCES = min(RANK_MICROBATCH_SEQUENCES, GLOBAL_BATCH_SIZE // 
 LEARNING_RATE = float(os.environ.get("PAIL_LR", "1.3e-3"))
 EVAL_STEPS = int(os.environ.get("PAIL_EVAL_STEPS", "5000"))
 SAVE_TOKENS = int(float(os.environ.get("PAIL_SAVE_TOKENS", "20e9")))
-PASS_ENV = ("PAIL_ATTN_BACKEND", "PAIL_TOKENS", "PAIL_GPUS", "PAIL_NODES", "PAIL_LR", "PAIL_EVAL_STEPS", "PAIL_SAVE_TOKENS")
+PASS_ENV = ("PAIL_ATTN_BACKEND", "PAIL_TOKENS", "PAIL_GPUS", "PAIL_NODES", "PAIL_LR", "PAIL_EVAL_STEPS", "PAIL_SAVE_TOKENS", "PAIL_MICROBATCH")
 
 WORKSPACE = "ai2/flex2"
 CODE_REPO = "ryanyxw/OLMo-core"

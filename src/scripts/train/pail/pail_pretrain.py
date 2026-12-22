@@ -25,6 +25,7 @@ Environment (also copied into the Beaker job, where this file is imported again 
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
 from datetime import datetime
@@ -98,6 +99,7 @@ SAVE_TOKENS = int(float(os.environ.get("PAIL_SAVE_TOKENS", "20e9")))
 PASS_ENV = ("PAIL_ATTN_BACKEND", "PAIL_TOKENS", "PAIL_GPUS", "PAIL_NODES", "PAIL_LR", "PAIL_EVAL_STEPS", "PAIL_SAVE_TOKENS")
 
 WORKSPACE = "ai2/flex2"
+CODE_REPO = "ryanyxw/OLMo-core"
 WEKA_HOME = "/weka/oe-training-default/ryanwang/PAIL/pretrain"
 DATA_ROOT = f"{WEKA_HOME}/data/v1"
 WANDB_ENTITY, WANDB_PROJECT = "ryanyxw", "pail-pretrain"
@@ -144,6 +146,9 @@ def common_components(cli_context, **kwargs) -> CommonComponents:
         launch.beaker_image = preset.beaker_image
         launch.post_setup = preset.post_setup
         launch.follow = False
+        launch.step_soft_timeout = None  # only valid with follow=True
+        # gantry reads the repo from the default remote (allenai); the branch lives on the fork.
+        launch.git = dataclasses.replace(launch.git, repo=CODE_REPO, repo_url=f"https://github.com/{CODE_REPO}")
         launch.aws_config_secret = None
         launch.aws_credentials_secret = None
         launch.google_credentials_secret = None

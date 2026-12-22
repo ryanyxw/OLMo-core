@@ -144,7 +144,8 @@ def common_components(cli_context, **kwargs) -> CommonComponents:
         launch.preemptible = False
         launch.num_gpus = GPUS
         launch.beaker_image = preset.beaker_image
-        launch.post_setup = preset.post_setup
+        # wandb 0.29+ dropped Run.get_url and finish(quiet=...), which OLMo-core still calls (scaling-ladders pins <0.29).
+        launch.post_setup = "pip install -q 'wandb<0.29' && " + preset.post_setup
         launch.follow = False
         launch.step_soft_timeout = None  # only valid with follow=True
         # gantry reads the repo from the default remote (allenai); the branch lives on the fork.

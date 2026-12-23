@@ -110,8 +110,8 @@ WANDB_ENTITY, WANDB_PROJECT = "ryanyxw", "pail-pretrain"
 
 # Training globs per arm, under DATA_ROOT (written by PAIL's scripts/pretrain/ data jobs).
 ARMS: dict[str, list[str] | None] = {
-    "cc26rand": ["cc26/rand/*/*.npy"],
-    "cc26human": ["cc26/rand/*/human_*.npy", "cc26/extra/*/human_*.npy"],
+    "cc26rand": ["cc26/rand/**/*.npy"],
+    "cc26human": ["cc26/rand/**/human_*.npy", "cc26/extra/**/human_*.npy"],
     "fineweb": ["fineweb/*.npy"],
     "smoke": None,
 }
